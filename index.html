@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: #000;
+    }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    #play {
+      width: 220px;
+      height: 220px;
+      padding: 0;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #111;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #play:hover { background: #222; }
+    #play:focus-visible {
+      outline: 3px solid #aaa;
+      outline-offset: 5px;
+    }
+  </style>
+</head>
+<body>
+  <button id="play" type="button" aria-label="Запустить звук"></button>
+  <audio id="scream" src="./scream.mp3" preload="auto"></audio>
+  <script>
+    const button = document.getElementById('play');
+    const audio = document.getElementById('scream');
+    audio.volume = 1.0;
+    button.addEventListener('click', async () => {
+      if (!audio.paused) return;
+      try {
+        audio.currentTime = 0;
+        await audio.play();
+      } catch (error) {
+        // Без видимых сообщений.
+      }
+    });
+  </script>
+</body>
+</html>
