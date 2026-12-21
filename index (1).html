@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нажми</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+
+    button {
+      min-width: 220px;
+      min-height: 72px;
+      padding: 18px 32px;
+      border: 2px solid #fff;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover {
+      background: #222;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #aaa;
+      outline-offset: 4px;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: .7;
+    }
+
+    #status {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      left: 16px;
+      color: #aaa;
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <button id="play" type="button">Нажми</button>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <audio id="scream" src="./scream.mp3" preload="auto"></audio>
+
+  <script>
+    const button = document.getElementById('play');
+    const audio = document.getElementById('scream');
+    const status = document.getElementById('status');
+
+    // Ограниченная громкость, чтобы звук не запускался неожиданно слишком громко.
+    audio.volume = 0.5;
+
+    button.addEventListener('click', async () => {
+      if (!audio.paused) return;
+
+      status.textContent = '';
+      audio.currentTime = 0;
+
+      try {
+        await audio.play();
+        button.textContent = 'Играет…';
+        button.disabled = true;
+      } catch (error) {
+        status.textContent = 'Не удалось воспроизвести scream.mp3. Проверь, что это настоящий MP3-файл.';
+      }
+    });
+
+    audio.addEventListener('ended', () => {
+      button.disabled = false;
+      button.textContent = 'Нажми ещё раз';
+    });
+
+    audio.addEventListener('error', () => {
+      status.textContent = 'Файл scream.mp3 отсутствует или повреждён.';
+    });
+  </script>
+</body>
+</html>
