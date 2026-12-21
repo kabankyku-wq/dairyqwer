@@ -23,88 +23,73 @@
 (() => {
   'use strict';
 
-  // ================== НАСТРОЙКИ ==================
   const CONFIG = {
-    startGain:        1.0,   // стартовая громкость (1.0 = 100%)
-    overshootGain:    4.0,   // до куда добираемся через компрессор
-    overshootSeconds: 120    // за сколько секунд (120 = 2 минуты)
+    startGain:        1.0,   // старт 100%
+    overshootGain:    4.0,   // дальше уходим в 4x через компрессор
+    overshootSeconds: 120    // за 2 минуты
   };
-  // ================================================
+
+  const AUDIO_FILE = 'scream.mp3';
 
   let ctx = null;
   let started = false;
-  let buffer = null;
 
-  // ---------- загрузка mp3 в AudioBuffer ----------
   async function loadBuffer(audioCtx) {
-    const res = await fetch('scream.mp3');
+    const res = await fetch(AUDIO_FILE);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const arr = await res.arrayBuffer();
     return await audioCtx.decodeAudioData(arr);
   }
 
-  // ---------- запуск ора ----------
   async function start() {
     if (started) return;
-
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') await ctx.resume();
 
-      // Autoplay policy: если браузер не пустил — resume() бросит/зависнет
-      if (ctx.state === 'suspended') {
-        await ctx.resume();
-      }
+      const buffer = await loadBuffer(ctx);
 
-      buffer = await loadBuffer(ctx);
-
-      // Источник — зацикленный буфер
       const src = ctx.createBufferSource();
       src.buffer = buffer;
       src.loop = true;
 
-      // Громкость: старт 100%, дальше растёт
       const gain = ctx.createGain();
       gain.gain.value = CONFIG.startGain;
 
-      // Компрессор — чтобы после 100% не было цифрового клиппинга
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -12;   // дБ
+      comp.threshold.value = -12;
       comp.knee.value      = 12;
       comp.ratio.value     = 20;
       comp.attack.value    = 0.003;
       comp.release.value   = 0.25;
 
-      // Цепочка: src -> gain -> comp -> destination
       src.connect(gain);
       gain.connect(comp);
       comp.connect(ctx.destination);
 
-      // Авто-усиление: 1.0 -> overshootGain за overshootSeconds
       const t0 = ctx.currentTime;
-      const t2 = t0 + CONFIG.overshootSeconds;
       gain.gain.setValueAtTime(CONFIG.startGain, t0);
-      gain.gain.exponentialRampToValueAtTime(CONFIG.overshootGain, t2);
+      gain.gain.exponentialRampToValueAtTime(
+        CONFIG.overshootGain,
+        t0 + CONFIG.overshootSeconds
+      );
 
       src.start();
       started = true;
-
     } catch (e) {
-      // Не вышло (autoplay заблокирован / CORS / декод упал) — ждём жест
       try { if (ctx && ctx.state !== 'closed') ctx.close(); } catch (_) {}
       ctx = null;
     }
   }
 
-  // ---------- остановка ----------
   function stop() {
     try { if (ctx && ctx.state !== 'closed') ctx.close(); } catch (_) {}
     ctx = null;
     started = false;
   }
 
-  // 1. Пытаемся стартовать сразу при заходе
   start();
 
-  // 2. Если автоплей заблокирован — старт с первого жеста (без кнопок)
   const events = [
     'pointerdown', 'mousedown', 'touchstart', 'keydown',
     'wheel', 'scroll', 'click', 'pointermove'
@@ -119,7 +104,6 @@
     window.addEventListener(ev, onGesture, { capture: true, passive: true })
   );
 
-  // 3. Закрытие вкладки — звук умирает
   window.addEventListener('pagehide', stop);
   window.addEventListener('beforeunload', stop);
 })();
